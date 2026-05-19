@@ -1,6 +1,7 @@
 // NextAuth v5 使用 Credentials Provider（邮箱+密码）
 // 策略：JWT（不依赖数据库存储会话，简化部署）
 // 密码哈希：bcryptjs（Node.js 原生模块，不适用 Edge Runtime）
+// Cookie 使用 useSecureCookies: false 确保 HTTP/HTTPS 双模式登录
 
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
@@ -57,5 +58,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   },
   session: {
     strategy: "jwt",
+  },
+  trustHost: true,
+  cookies: {
+    sessionToken: {
+      name: "next-auth.session-token",
+      options: { httpOnly: true, sameSite: "lax", path: "/", secure: false },
+    },
+    callbackUrl: {
+      name: "next-auth.callback-url",
+      options: { httpOnly: true, sameSite: "lax", path: "/", secure: false },
+    },
+    csrfToken: {
+      name: "next-auth.csrf-token",
+      options: { httpOnly: true, sameSite: "lax", path: "/", secure: false },
+    },
   },
 });

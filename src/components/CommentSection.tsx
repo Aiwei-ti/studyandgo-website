@@ -49,7 +49,8 @@ export default function CommentSection({ contentId }: { contentId: string }) {
     if (res.ok) {
       setForm({ authorName: "", authorEmail: "", content: "", isAnonymous: true });
       const newComment = await res.json();
-      setComments((prev) => [newComment, ...prev]);
+      setComments((prev) => [{ ...newComment, replies: [] }, ...prev]);
+      alert("留言发布成功！");
     } else {
       alert("留言提交失败，请重试");
     }

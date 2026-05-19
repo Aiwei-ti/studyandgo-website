@@ -65,6 +65,16 @@ npm run dev
 - 邮箱：`admin@studyandgo.com`
 - 密码：`admin123`
 
+## 在线地址
+
+网站已部署到腾讯云：**http://124.222.204.74:3000**
+
+| 入口 | 地址 |
+|------|------|
+| 前台首页 | http://124.222.204.74:3000 |
+| 后台管理 | http://124.222.204.74:3000/admin |
+| GitHub 仓库 | https://github.com/Aiwei-ti/studyandgo-website |
+
 ## 部署
 
 ### 前置要求
