@@ -1,0 +1,89 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Build Next.js
+        run: npm run build
+
+      - name: Build Docker image
+        run: |
+          docker build -t studyandgo-web .
+
+      - name: Save and compress image
+        run: |
+          docker save studyandgo-web:latest | gzip > web.tar.gz
+
+      - name: Deploy to Tencent Cloud
+        env:
+          HOST: 124.222.204.74
+          SSH_KEY: ${{ secrets.TENCENT_SSH_KEY }}
+        run: |
+          # Write SSH key
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H $HOST >> ~/.ssh/known_hosts
+
+          # Copy image to server
+          scp web.tar.gz root@$HOST:~/web.tar.gz
+
+          # Deploy on server
+          ssh root@$HOST '
+            cd /root/studyandgo-website || mkdir -p /root/studyandgo-website && cd /root/studyandgo-website
+
+            # Create data directories
+            mkdir -p data public/uploads
+
+            # Load image
+            gunzip -c ~/web.tar.gz | docker load
+
+            # Create docker-compose.yml if not exists
+            if [ ! -f docker-compose.yml ]; then
+              cat > docker-compose.yml << \'DOCKERCOMPOSE\'
+version: "3.8"
+services:
+  web:
+    image: studyandgo-web:latest
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+      - ./public/uploads:/app/public/uploads
+    environment:
+      - DATABASE_URL=file:/app/data/db.sqlite
+      - NEXTAUTH_SECRET='"'"'$(openssl rand -hex 32)'"'"'
+      - NEXTAUTH_URL=http://'"$HOST"':3000
+    restart: unless-stopped
+DOCKERCOMPOSE
+            fi
+
+            # Restart service
+            docker compose down 2>/dev/null || true
+            docker compose up -d
+
+            # Cleanup
+            rm -f ~/web.tar.gz
+          '
+
+      - name: Cleanup
+        run: rm -f web.tar.gz
